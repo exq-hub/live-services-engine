@@ -84,6 +84,29 @@ class EventTime(BaseModel):
     """When the backend received the event. Set by `EventLogWriter` on receipt."""
 
 
+class InputCause(BaseModel):
+    """The press that caused a client event (research-workspace D40).
+
+    The browser sets it on every event logged while it handles a click, key,
+    input or change, so a replay can press the same element again. It says
+    what caused the event, not what happened, so it is not part of ``data``.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    n: int = Field(ge=1)
+    """Numbers the page's inputs: events with the same ``n`` came from one press."""
+
+    type: Literal["click", "dblclick", "contextmenu", "keydown", "input", "change"]
+    """The browser event that was handled."""
+
+    eid: Optional[str] = Field(max_length=256)
+    """The ``data-eid`` of the element pressed; ``None`` when it has none of its own."""
+
+    modifiers: Optional[list[Literal["Shift", "Control", "Alt", "Meta"]]] = None
+    """Keys held during the press, if any."""
+
+
 class LogEvent(BaseModel):
     """One research event in the common envelope (framework §3).
 
@@ -112,6 +135,10 @@ class LogEvent(BaseModel):
 
     request_id: Optional[str] = Field(default=None, min_length=1, max_length=64)
     """Request this event belongs to; None when there is no related request."""
+
+    input: Optional[InputCause] = None
+    """The press that caused a client event; None for server events and for
+    events not logged while an input was handled (a search's answer)."""
 
     session_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     """Session the event belongs to. Also used in the log file name."""

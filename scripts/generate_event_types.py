@@ -51,6 +51,7 @@ def generate():
             + f"export type EventTarget = {ts_type(schema['properties']['target'])}\n\n"
             + interface('EventTime', schema['$defs']['EventTime']) + '\n'
             + 'export interface ClientEventTime { client: number; server?: null }\n\n'
+            + interface('InputCause', schema['$defs']['InputCause']) + '\n'
             + interface('LogEvent', schema) + '\n' + interface('ClientLogEvent', client))
 
 

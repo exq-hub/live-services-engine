@@ -151,8 +151,24 @@ def test_validated_client_events_receive_server_time(logging_app):
     assert "request_id" not in event.data
 
 
+def test_client_events_keep_the_press_that_caused_them(logging_app):
+    app, event_log_writer, _ = logging_app
+    pressed = {"n": 56, "type": "click", "eid": "item_tile_8991_model_0__btn_neg", "modifiers": ["Shift"]}
+    events = [client_event(type="relevance_label", target="result", input=pressed),
+              client_event(sequence=1)]
+    with TestClient(app) as client:
+        assert client.post("/exq/log/clientEventV2", json=events).status_code == 202
+    labelled, searched = read_events(event_log_writer)
+    # The cause sits next to request_id in the envelope, not in data (D40)
+    assert labelled.input.model_dump(exclude_none=True) == pressed
+    assert "input" not in labelled.data
+    assert searched.input is None
+
+
 @pytest.mark.parametrize("invalid", [
     {"source": "server"}, {"time": {"client": 1, "server": 2}},
+    {"input": {"n": 1, "type": "click", "eid": "x", "exact": True}},
+    {"input": {"n": 1, "type": "scroll", "eid": "x"}},
 ])
 def test_invalid_batch_is_rejected_before_any_event_is_queued(logging_app, invalid):
     app, event_log_writer, _ = logging_app
